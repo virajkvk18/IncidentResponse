@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Incident Response OpenEnv</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 40px auto; padding: 0 20px; }
+    code { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; }
+    pre  { background: #f4f4f4; padding: 16px; border-radius: 8px; overflow-x: auto; }
+    h1   { color: #c0392b; }
+    h2   { color: #2c3e50; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+    .tag { background: #e74c3c; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.8em; }
+  </style>
+</head>
+<body>
+  <h1>🚨 Incident Response OpenEnv</h1>
+  <p>
+    An <strong>OpenEnv-compliant</strong> environment for training and evaluating
+    AI agents on real-world SRE incident response tasks.
+    <span class="tag">openenv</span>
+  </p>
+
+  <h2>Tasks</h2>
+  <table border="1" cellpadding="8" style="border-collapse:collapse;width:100%">
+    <tr><th>ID</th><th>Difficulty</th><th>Max Steps</th><th>Description</th></tr>
+    <tr>
+      <td><code>incident-classification</code></td><td>Easy</td><td>10</td>
+      <td>Classify severity, type, and affected service from alerts + logs.</td>
+    </tr>
+    <tr>
+      <td><code>root-cause-remediation</code></td><td>Medium</td><td>15</td>
+      <td>Diagnose root cause and remediate without causing secondary outage.</td>
+    </tr>
+    <tr>
+      <td><code>full-postmortem</code></td><td>Hard</td><td>20</td>
+      <td>Multi-service cascade + red herring. Write complete postmortem graded by LLM judge.</td>
+    </tr>
+  </table>
+
+  <h2>API Endpoints</h2>
+  <pre>POST /reset   → IncidentObservation
+POST /step    → {observation, reward, done, info}
+GET  /state   → {task, step, done, ...}
+GET  /tasks   → task list
+GET  /health  → {"status": "ok"}</pre>
+
+  <h2>Quick Start</h2>
+  <pre>docker build -t incident-response-env .
+docker run -p 7860:7860 \
+  -e HF_TOKEN=your_token \
+  -e MODEL_NAME=Qwen/Qwen2.5-72B-Instruct \
+  incident-response-env</pre>
+
+  <p>Full docs: <a href="/docs">/docs</a> (Swagger UI)</p>
+</body>
+</html>

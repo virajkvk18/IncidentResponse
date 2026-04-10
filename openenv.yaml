@@ -1,0 +1,99 @@
+name: incident-response-env
+version: "1.0.0"
+description: >
+  An OpenEnv-compliant SRE incident response training environment.
+  The agent receives real-time alerts, log windows, metrics, and a runbook index,
+  then must classify, diagnose, remediate, and document production incidents.
+  A deliberate red herring alert fires alongside the real incident to test
+  careful reasoning over pattern-matching.
+
+author: aanya1407jain
+tags:
+  - openenv
+  - incident-response
+  - sre
+  - ops
+  - reinforcement-learning
+
+tasks:
+  - id: incident-classification
+    difficulty: easy
+    max_steps: 10
+    description: >
+      Given alerts and logs, classify the incident severity (P1–P4),
+      type (latency/error_rate/data_loss/capacity), and affected service.
+      Terminal action: submit_classification.
+
+  - id: root-cause-remediation
+    difficulty: medium
+    max_steps: 15
+    description: >
+      Diagnose the root cause from logs and metrics, then execute the correct
+      remediation tool without causing a secondary outage.
+      Penalises destructive actions (−0.30) on the wrong service.
+
+  - id: full-postmortem
+    difficulty: hard
+    max_steps: 20
+    description: >
+      After a multi-service cascade failure with a red-herring alert,
+      produce a complete postmortem covering timeline, root cause,
+      contributing factors, and action items with owners and due dates.
+      Terminal action: submit_postmortem. Graded by LLM judge against reference.
+
+observation_space:
+  alerts:
+    type: array
+    description: Firing alerts; one may be a red herring
+    fields: [alert_id, severity, service, message, timestamp]
+  logs:
+    type: string
+    description: Rotating window of the last N log lines
+  runbook_index:
+    type: array
+    description: List of runbook IDs + titles; full content tool-gated via read_runbook
+  metrics:
+    type: object
+    description: metric_name → current float value snapshot
+  service_graph:
+    type: object
+    description: Adjacency list of service → downstream dependencies
+
+action_space:
+  diagnostic:
+    - read_runbook(id)
+    - query_metric(metric, window?)
+    - search_logs(pattern?)
+    - get_dependencies(service)
+  remediation:
+    - restart_service(service)
+    - rollback(service, version?)
+    - scale_up(service, n?)
+    - toggle_feature_flag(name)
+  communication:
+    - escalate(team, severity)
+    - update_status_page(msg)
+    - page_oncall(engineer?)
+    - submit_classification(severity, incident_type, affected_service)
+    - submit_postmortem(text)
+
+reward:
+  step_positive:
+    - "+0.05 for reading a relevant runbook (first read only)"
+    - "+0.05 for querying a metric that surfaces the bug"
+    - "+0.05 for searching logs (first search only)"
+    - "+0.05 for escalating at the right moment (step >= 3)"
+  step_negative:
+    - "−0.01 per wasted step (duplicate action)"
+    - "−0.05 for premature escalation (step < 3)"
+    - "−0.30 for destructive action on wrong service"
+  terminal:
+    - "submit_classification → graded 0.0–1.0 against incident fixture"
+    - "submit_postmortem → graded 0.0–1.0 by LLM judge rubric"
+
+endpoints:
+  reset: POST /reset
+  step:  POST /step
+  state: GET  /state
+  tasks: GET  /tasks
+  health: GET /health
